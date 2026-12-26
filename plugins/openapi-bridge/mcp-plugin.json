@@ -1,0 +1,25 @@
+{
+  "manifestVersion": "2",
+  "name": "openapi-bridge",
+  "version": "1.1.0",
+  "entry": "dist/index.js",
+  "description": "Enterprise OpenAPI-to-MCP bridge. Ingests OpenAPI 3.x specs and registers MCP tools with per-spec upstream auth and AMQP-native delivery.",
+  "author": "VibeForge Systems",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "engines": {
+    "node": "^22.15.0 || >=24"
+  },
+  "permissions": {
+    "network": true,
+    "fsRead": true
+  },
+  "_capabilitiesNote": "Only built-in tools are listed. Spec-derived tools are named at activation from the configured spec's operationIds and must not be declared statically.",
+  "capabilities": {
+    "tools": ["openapi_bridge_status", "openapi_bridge_list_specs"],
+    "resources": [],
+    "prompts": []
+  },
+  "dependencies": [],
+  "dependenciesPolicy": "bundled-only"
+}

@@ -32,14 +32,29 @@ for (const name of pluginNames()) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'od-plugin-'));
     try {
       new AdmZip(file).extractAllTo(dir);
+      const packed = JSON.parse(fs.readFileSync(path.join(dir, 'mcp-plugin.json'), 'utf8'));
+      // The server provides these, so this does too.
+      for (const dependency of packed.hostDependencies ?? []) {
+        fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true });
+        fs.symlinkSync(
+          path.join(ROOT, 'node_modules', dependency.name),
+          path.join(dir, 'node_modules', dependency.name),
+        );
+      }
       const script = `
         const { entry } = require('./mcp-plugin.json');
         const names = [];
         const add = (name) => names.push(name);
         const server = { registerTool: add, registerPrompt: add, registerResource: add };
         Promise.resolve(require('./' + entry).createPlugin(server)).then(() => console.log(JSON.stringify(names)));`;
-      const names = JSON.parse(execFileSync(process.execPath, ['-e', script], { cwd: dir, encoding: 'utf8' }));
-      const { tools, prompts, resources } = JSON.parse(fs.readFileSync(path.join(dir, 'mcp-plugin.json'))).capabilities;
+      const names = JSON.parse(
+        execFileSync(process.execPath, ['-e', script], {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, DATA_DIR: path.join(dir, 'data') },
+        }),
+      );
+      const { tools = [], prompts = [], resources = [] } = packed.capabilities;
       assert.deepEqual(names.sort(), [...tools, ...prompts, ...resources].sort());
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

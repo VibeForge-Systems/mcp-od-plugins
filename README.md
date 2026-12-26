@@ -3,13 +3,20 @@
 Source for the plugins of [MCP Open Discovery](https://github.com/VibeForge-Systems/mcp-open-discovery).
 Each plugin has its own folder, version and changelog, so it can be released without a server release.
 
-| Plugin                          | What it does                           |
-| ------------------------------- | -------------------------------------- |
-| [net-utils](plugins/net-utils/) | Network discovery and diagnostic tools |
+| Plugin                                    | What it does                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| [credentials](plugins/credentials/)       | Stores the credentials that other plugins use, encrypted with AES-256-GCM |
+| [memory-cmdb](plugins/memory-cmdb/)       | Keeps configuration items in a SQLite database                            |
+| [net-utils](plugins/net-utils/)           | Network discovery and diagnostic tools                                    |
+| [nmap](plugins/nmap/)                     | Network scans with nmap                                                   |
+| [openapi-bridge](plugins/openapi-bridge/) | Turns the operations of OpenAPI 3 documents into tools                    |
+| [prompts](plugins/prompts/)               | Prompts for infrastructure discovery                                      |
+| [proxmox](plugins/proxmox/)               | Reads nodes, guests, storage and networks from Proxmox VE                 |
+| [snmp](plugins/snmp/)                     | Reads devices over SNMP v1, v2c and v3                                    |
+| [zabbix](plugins/zabbix/)                 | Reads hosts, metrics, problems and events from Zabbix                     |
 
-The plugins are moving here from the server repository one at a time. The source of the others is in
-the server repository, under `plugins/src/`. The server still has its own copy of a plugin listed here
-until it ships the release instead.
+The server still has its own copy of each of these, under `plugins/src/`, until it ships the release from
+here instead. The `registry-tools` and `marketplace` plugins stay in the server, because they manage it.
 
 ## Install a plugin
 

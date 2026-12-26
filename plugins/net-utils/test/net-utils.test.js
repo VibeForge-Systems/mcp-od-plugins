@@ -9,7 +9,7 @@ const { after, before, test } = require('node:test');
 
 const { isPublicAddress } = require('../dist/http-fetch.js');
 const manifest = require('../mcp-plugin.json');
-const { callTool, installFakePrograms, loadPlugin } = require('../../../test/helpers/plugins.js');
+const { callTool, installFakePrograms, captureTypedPlugin } = require('../../../test/helpers/plugins.js');
 
 const LIMIT = 2 * 1024 * 1024;
 const ENCODED = {
@@ -64,7 +64,7 @@ const server = http.createServer((request, response) => {
 let base;
 let tools;
 before(async () => {
-  tools = await loadPlugin('net-utils');
+  tools = await captureTypedPlugin('net-utils');
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -200,7 +200,10 @@ test('the operator can limit the tool to the public internet', async () => {
 });
 
 test('it registers the tools its manifest names', () => {
-  assert.deepEqual([...tools.keys()], manifest.capabilities.tools);
+  assert.deepEqual(
+    tools.tools.map((tool) => tool.name),
+    manifest.capabilities.tools,
+  );
 });
 
 test('a malformed argument is refused by the schema', () => {
@@ -211,7 +214,7 @@ test('a malformed argument is refused by the schema', () => {
     ['nslookup', { host: 'example.com', type: 'MX' }, { host: 'example.com', type: 'ANY' }],
     ['whois', { query: 'example.com' }, { query: '' }, { query: 'example.com', response_format: 'xml' }],
   ]) {
-    const { inputSchema } = tools.get(`mcp_od_net_${tool}`);
+    const { inputSchema } = tools.findTool(`mcp_od_net_${tool}`);
     assert.equal(inputSchema.safeParse(good).success, true, tool);
     for (const input of bad) {
       assert.equal(inputSchema.safeParse(input).success, false, `${tool} ${JSON.stringify(input)}`);

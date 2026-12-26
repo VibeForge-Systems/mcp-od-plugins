@@ -28,6 +28,9 @@ const MADE_ON_UNIX = 0x0314;
 /** Parts of a package that Node.js never loads. The package's own test loads what is left. */
 const NOT_LOADED = { zod: ['src'] };
 
+/** Compiled packages that the server lends to a plugin. The manifest names each one in hostDependencies. */
+const FROM_SERVER = new Set(['better-sqlite3']);
+
 /** The folders that hold a manifest. Git leaves the ignored dist/ of a plugin that another branch has. */
 const pluginNames = () =>
   fs.readdirSync(path.join(ROOT, 'plugins')).filter((name) => {
@@ -63,15 +66,25 @@ function packagesIn(file) {
     );
 }
 
-/** The files of each named package and of the packages those depend on, under node_modules/. */
+/**
+ * The files of each named package and of the packages those depend on, under node_modules/, and the
+ * names of the packages that the server provides instead.
+ */
 function vendor(names) {
   const files = [];
+  const fromServer = [];
+  const vendored = [];
   const done = new Set();
   const queue = [...names];
   while (queue.length > 0) {
     const name = queue.shift();
     if (done.has(name)) continue;
     done.add(name);
+    if (FROM_SERVER.has(name)) {
+      fromServer.push(name);
+      continue;
+    }
+    vendored.push(name);
     const root = path.join(ROOT, 'node_modules', name);
     const { dependencies, optionalDependencies } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     queue.push(...Object.keys({ ...dependencies, ...optionalDependencies }));
@@ -86,7 +99,7 @@ function vendor(names) {
       files.push({ ...file, path: `node_modules/${name}/${file.path}` });
     }
   }
-  return { files, names: [...done].sort() };
+  return { files, names: vendored.sort(), fromServer: fromServer.sort() };
 }
 
 /** The mcpod-dist-v2 record, as the server's docs/PLUGIN_AUTHORING.md defines it. */
@@ -113,6 +126,12 @@ function buildPlugin(name) {
 
   const own = readTree(dist);
   const vendored = vendor(new Set(own.flatMap(packagesIn)));
+  const declared = (manifest.hostDependencies ?? []).map((dependency) => dependency.name).sort();
+  if (declared.join() !== vendored.fromServer.join()) {
+    throw new Error(
+      `${name} uses [${vendored.fromServer}] from the server, but its hostDependencies are [${declared}]`,
+    );
+  }
   const files = [...own, ...vendored.files];
   for (const file of files) {
     if (file.path.endsWith('.node')) throw new Error(`${file.path} is compiled for one platform`);

@@ -19,6 +19,8 @@ const { after, before, test } = require('node:test');
 const AdmZip = require('adm-zip');
 
 const { pluginNames } = require('../../scripts/build.js');
+const { startHttp } = require('../helpers/http_fixture.js');
+const { installFakePrograms } = require('../helpers/plugins.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SERVER = path.resolve(process.env.OD_SERVER_DIR ?? path.join(ROOT, '..', 'mcp-open-discovery'));
@@ -35,14 +37,62 @@ Object.assign(process.env, {
   VIBEFORGE_PUBLIC_KEY_PEM: keys.publicKey.export({ type: 'spki', format: 'pem' }),
 });
 
-/** One tool call per plugin that needs nothing outside this machine, and what it must answer. */
 const listener = net.createServer((socket) => socket.end());
+const programs = installFakePrograms({
+  nmap: () => print('Nmap scan report for 127.0.0.1\nHost is up.\nNmap done: 1 IP address (1 host up)\n'),
+});
+let zabbix;
+
+const tool = (name, args, check) => async (client) => {
+  const answer = await client.callTool({ name, arguments: { response_format: 'json', ...args } });
+  check(answer.structuredContent, answer);
+};
+/** One call per plugin that needs nothing outside this machine, and what it must answer. */
 const CALLS = {
-  'net-utils': () => ({
-    name: 'mcp_od_net_telnet',
-    arguments: { host: '127.0.0.1', port: listener.address().port, response_format: 'json' },
-    expected: { reachable: true },
+  credentials: tool('mcp_od_credentials_list', {}, (data, answer) => {
+    assert.ok(!answer.isError, JSON.stringify(answer.content));
+    assert.ok(data);
   }),
+  'memory-cmdb': tool('mcp_od_memory_stats', {}, (data, answer) => {
+    assert.ok(!answer.isError, JSON.stringify(answer.content));
+    assert.ok(data);
+  }),
+  'net-utils': (client) =>
+    tool('mcp_od_net_telnet', { host: '127.0.0.1', port: listener.address().port }, (data) =>
+      assert.equal(data.reachable, true),
+    )(client),
+  nmap: tool('mcp_od_nmap_ping_scan', { target: '127.0.0.1' }, (data, answer) => {
+    assert.ok(!answer.isError, JSON.stringify(answer.content));
+    assert.equal(programs.calls('nmap').length, 1);
+  }),
+  'openapi-bridge': tool('openapi_bridge_list_specs', {}, (data, answer) =>
+    assert.ok(!answer.isError, JSON.stringify(answer.content)),
+  ),
+  prompts: async (client) => {
+    const { messages } = await client.getPrompt({ name: 'capacity_planning', arguments: { timeframe: '9 months' } });
+    assert.match(messages[0].content.text, /9 months/);
+  },
+  // No Proxmox server is needed to see that it reads the credential store.
+  proxmox: tool('mcp_od_proxmox_list_nodes', {}, (data, answer) => {
+    assert.equal(answer.isError, true);
+    assert.match(answer.content[0].text, /credential/i);
+  }),
+  snmp: async (client) => {
+    const { structuredContent } = await client.callTool({
+      name: 'mcp_od_snmp_create_session',
+      arguments: { host: '127.0.0.1', response_format: 'json' },
+    });
+    assert.match(structuredContent.sessionId, /^[\w-]{36}$/);
+  },
+  zabbix: (client) =>
+    tool(
+      'mcp_od_zabbix_get_problems',
+      { baseUrl: zabbix.url, username: 'reader', password: 'test' },
+      (data, answer) => {
+        assert.ok(!answer.isError, JSON.stringify(answer.content));
+        assert.ok(zabbix.hits.some((hit) => JSON.parse(hit.body).method === 'problem.get'));
+      },
+    )(client),
 };
 
 function archive(name, version, signed) {
@@ -67,6 +117,11 @@ before(async () => {
   assert.equal(head, require('../../server.json').commit, `${SERVER} is not at the commit in server.json`);
 
   await new Promise((resolve) => listener.listen(0, '127.0.0.1', resolve));
+  zabbix = await startHttp((res, hit) => {
+    const { id, method } = JSON.parse(hit.body);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ jsonrpc: '2.0', id, result: method === 'user.login' ? 'session' : [] }));
+  });
   process.chdir(SERVER);
   const theirs = createRequire(path.join(SERVER, 'package.json'));
   const { McpServer } = theirs('@modelcontextprotocol/sdk/server/mcp.js');
@@ -91,13 +146,16 @@ before(async () => {
   };
 });
 
-after(() => {
+after(async () => {
   listener.close();
+  programs.restore();
+  await zabbix?.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 for (const name of pluginNames()) {
-  const { version, capabilities } = require(`../../plugins/${name}/mcp-plugin.json`);
+  const { version, capabilities, hostDependencies = [] } = require(`../../plugins/${name}/mcp-plugin.json`);
+  const native = hostDependencies.length > 0;
   const id = `${name}@${version}`;
 
   test(`${name}: the server refuses the archive without a signature`, async () => {
@@ -105,9 +163,33 @@ for (const name of pluginNames()) {
     assert.ok(!db.getPlugin(id));
   });
 
-  test(`${name}: the signed archive replaces the built-in, and its tools answer`, async () => {
+  if (native) {
+    test(`${name}: the server keeps the built-in one unless compiled code is allowed`, async () => {
+      await assert.rejects(
+        manager.update(name, archive(name, version, true), { actor: 'test' }),
+        /PLUGIN_ALLOW_NATIVE/,
+      );
+      assert.deepEqual(
+        db
+          .getActivePlugins()
+          .filter((plugin) => plugin.name === name)
+          .map((plugin) => plugin.version),
+        ['1.0.0'],
+      );
+    });
+  }
+
+  test(`${name}: the signed archive replaces the built-in, and answers`, async (t) => {
+    if (native) {
+      process.env.PLUGIN_ALLOW_NATIVE = 'true';
+      t.after(() => delete process.env.PLUGIN_ALLOW_NATIVE);
+    }
+    const listed = async (client) => ({
+      tools: (await client.listTools()).tools.filter((entry) => capabilities.tools?.includes(entry.name)),
+      prompts: (await client.listPrompts()).prompts.filter((entry) => capabilities.prompts?.includes(entry.name)),
+    });
     const builtin = db.getActivePlugins().find((plugin) => plugin.name === name);
-    const before = (await (await connect()).listTools()).tools.filter((tool) => capabilities.tools.includes(tool.name));
+    const before = await listed(await connect());
 
     const signed = archive(name, version, true);
     if (builtin) await manager.update(name, signed, { actor: 'test' });
@@ -118,14 +200,12 @@ for (const name of pluginNames()) {
     if (builtin) assert.equal(db.getPlugin(builtin.id).lifecycle_state, 'inactive');
 
     const client = await connect();
-    const now = (await client.listTools()).tools.filter((tool) => capabilities.tools.includes(tool.name));
-    assert.deepEqual(now.map((tool) => tool.name).sort(), [...capabilities.tools].sort());
+    const now = await listed(client);
+    for (const kind of ['tools', 'prompts']) {
+      assert.deepEqual(now[kind].map((entry) => entry.name).sort(), [...(capabilities[kind] ?? [])].sort());
+    }
     // A release may change its tools. Remove this once one does.
-    if (builtin) assert.deepEqual(now, before);
-
-    const { expected, ...call } = CALLS[name]();
-    const answer = await client.callTool(call);
-    assert.ok(!answer.isError, JSON.stringify(answer.content));
-    for (const [key, value] of Object.entries(expected)) assert.deepEqual(answer.structuredContent[key], value, key);
+    if (builtin) assert.deepEqual(now.tools, before.tools);
+    await CALLS[name](client);
   });
 }

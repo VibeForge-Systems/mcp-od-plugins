@@ -48,20 +48,52 @@ function installFakePrograms(programs) {
   };
 }
 
-/** Runs a built plugin's createPlugin and returns the tools it registers. */
-async function loadPlugin(name) {
-  const tools = new Map();
+/** Whether a process still exists. */
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Runs named checks one after the other. The process exits with 1 when any failed. */
+async function runChecks(suite, checks) {
+  let failures = 0;
+  for (const [label, check] of checks) {
+    try {
+      await check();
+      console.log(`  ok ${label}`);
+    } catch (error) {
+      failures += 1;
+      console.error(`  FAIL ${label}: ${error.message}`);
+    }
+  }
+  console.log(failures > 0 ? `FAIL ${suite} (${failures} check(s) failed)` : `PASS ${suite}`);
+  if (failures > 0) process.exitCode = 1;
+}
+
+/** Runs a built plugin's createPlugin and returns what it registers. */
+async function captureTypedPlugin(name) {
+  const captured = { tools: [], prompts: [], resources: [] };
+  const into = (list) => (entry, config, handler) => {
+    const schema = config.inputSchema;
+    const inputSchema = schema && typeof schema.parse !== 'function' ? z.object(schema) : schema;
+    list.push({ ...config, name: entry, inputSchema, handler });
+  };
   const { createPlugin } = require(path.resolve(__dirname, '../../plugins', name, 'dist/index.js'));
   await createPlugin({
-    registerTool: (tool, { inputSchema, ...config }, handler) =>
-      tools.set(tool, { ...config, inputSchema: z.object(inputSchema), handler }),
+    registerTool: into(captured.tools),
+    registerPrompt: into(captured.prompts),
+    registerResource: into(captured.resources),
   });
-  return tools;
+  return { ...captured, findTool: (tool) => captured.tools.find((entry) => entry.name === tool) };
 }
 
 /** Calls a registered tool the way the server does: through its schema, then its handler. */
-async function callTool(tools, name, input, extra) {
-  const tool = tools.get(name);
+async function callTool(plugin, name, input, extra) {
+  const tool = plugin.findTool(name);
   if (!tool) throw new Error(`${name} is not registered`);
   const parsed = tool.inputSchema.safeParse({ response_format: 'json', ...input });
   if (!parsed.success) {
@@ -76,4 +108,4 @@ async function callTool(tools, name, input, extra) {
   return response.isError ? { refused: response.content[0].text } : { data: response.structuredContent, response };
 }
 
-module.exports = { installFakePrograms, loadPlugin, callTool };
+module.exports = { installFakePrograms, isRunning, runChecks, captureTypedPlugin, callTool };
