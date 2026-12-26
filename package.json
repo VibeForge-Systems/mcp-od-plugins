@@ -1,0 +1,25 @@
+{
+  "name": "mcp-od-plugins",
+  "private": true,
+  "description": "Plugins for MCP Open Discovery",
+  "license": "MPL-2.0",
+  "repository": "github:VibeForge-Systems/mcp-od-plugins",
+  "engines": {
+    "node": "^22.15.0 || >=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "format": "prettier --write .",
+    "check": "prettier --check . && node scripts/sync-shared.js --check && npm run build && npm test",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\" \"plugins/*/test/*.test.js\"",
+    "test:server": "node scripts/sync-shared.js --check-server && npm run build && node --test test/server/*.test.js"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "@types/node": "24.19.2",
+    "adm-zip": "0.6.1",
+    "prettier": "3.9.10",
+    "typescript": "5.5.4",
+    "zod": "4.6.7"
+  }
+}

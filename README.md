@@ -3,9 +3,62 @@
 Source for the plugins of [MCP Open Discovery](https://github.com/VibeForge-Systems/mcp-open-discovery).
 Each plugin has its own folder, version and changelog, so it can be released without a server release.
 
-The plugins are moving here from the server repository one at a time. Until a plugin has a folder
-here, its source is in the server repository under `plugins/src/`.
+| Plugin                          | What it does                           |
+| ------------------------------- | -------------------------------------- |
+| [net-utils](plugins/net-utils/) | Network discovery and diagnostic tools |
+
+The plugins are moving here from the server repository one at a time. The source of the others is in
+the server repository, under `plugins/src/`. The server still has its own copy of a plugin listed here
+until it ships the release instead.
+
+## Install a plugin
+
+Releases are published in the MCP Open Discovery marketplace, which signs each one it approves. The
+server installs a plugin only when it trusts the key that signed it.
+[Plugin operations](https://github.com/VibeForge-Systems/mcp-open-discovery/blob/main/docs/PLUGIN_OPERATIONS.md)
+explains how to trust a key, install a plugin and update one.
+
+An archive built from this repository is not signed, so a server refuses it as it is.
+
+## Build and test
+
+You need Node.js 22.15 or later in the 22 line, or 24 or later.
+
+```bash
+npm ci
+npm run check
+```
+
+`npm run check` checks the formatting and the shared modules, builds every plugin into `build/`, and
+runs the tests. `npm run format` fixes the formatting.
+
+`npm run test:server` builds the archives, installs them into a real server and calls their tools. It needs a
+built checkout of the server at the commit in `server.json`, in `../mcp-open-discovery` or in the folder
+that `OD_SERVER_DIR` names. CI runs both on every pull request.
+
+## Layout
+
+| Path              | What it holds                                                                  |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `plugins/<name>/` | One plugin: its manifest, changelog, source and tests                          |
+| `shared/`         | [Modules that several plugins use](shared/README.md), copied into each of them |
+| `scripts/`        | The build, and the script that copies the shared modules                       |
+| `server.json`     | The server version the plugins are tested against                              |
+
+## Release a plugin
+
+1. Set the new version in `plugins/<name>/mcp-plugin.json` and describe it in the plugin's
+   `CHANGELOG.md`. A published version never changes, so every release needs a new one.
+2. Merge the change, check out `main`, and run `npm ci && npm run check`.
+3. Upload `build/<name>@<version>.zip` to the marketplace. The same source always gives the same
+   `dist.hash`, which the build prints, so anyone can compare a release with this repository.
+
+## Security
+
+Report a vulnerability in private, as the server's
+[security policy](https://github.com/VibeForge-Systems/mcp-open-discovery/blob/main/SECURITY.md) describes.
 
 ## License
 
-[Mozilla Public License 2.0](LICENSE).
+[Mozilla Public License 2.0](LICENSE). Each archive also holds the packages the plugin needs, with
+their own licences.
