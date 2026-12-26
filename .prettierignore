@@ -1,0 +1,4 @@
+build/
+dist/
+LICENSE
+package-lock.json
