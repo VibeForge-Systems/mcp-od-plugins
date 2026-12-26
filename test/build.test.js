@@ -3,7 +3,7 @@
 // What every plugin's archive must be.
 
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -11,9 +11,44 @@ const { test } = require('node:test');
 
 const AdmZip = require('adm-zip');
 
-const { pluginNames } = require('../scripts/build.js');
+const { inCaretRange, pluginNames } = require('../scripts/build.js');
 
 const ROOT = path.resolve(__dirname, '..');
+
+test('a package from the server must be in the range the manifest names', () => {
+  for (const [version, range, expected] of [
+    ['12.11.1', '^12.8.0', true],
+    ['12.8.0', '^12.8.0', true],
+    ['12.8.0', '^12.8.1', false],
+    ['13.0.0', '^12.8.0', false],
+    ['12.11.1', '^99.0.0', false],
+    ['12.11.1', 'latest', false],
+    ['12.11.1', '12.11.1', false],
+  ]) {
+    assert.equal(inCaretRange(version, range), expected, `${version} in ${range}`);
+  }
+});
+
+test('the build refuses a manifest that does not fit its code', () => {
+  const file = path.join(ROOT, 'plugins/memory-cmdb/mcp-plugin.json');
+  for (const [change, message] of [
+    [{ entry: 'dist/missing.js' }, /names as the entry/],
+    [{ hostDependencies: [] }, /its hostDependencies are/],
+    [{ hostDependencies: [{ name: 'better-sqlite3', version: '^99.0.0' }] }, /does not satisfy/],
+  ]) {
+    const script = `
+      const fs = require('node:fs');
+      const read = fs.readFileSync;
+      fs.readFileSync = (name, ...rest) =>
+        name === ${JSON.stringify(file)}
+          ? JSON.stringify({ ...JSON.parse(read(name, 'utf8')), ...${JSON.stringify(change)} })
+          : read(name, ...rest);
+      require('./scripts/build.js').buildPlugin('memory-cmdb');`;
+    const { status, stderr } = spawnSync(process.execPath, ['-e', script], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(status, 1);
+    assert.match(stderr, message);
+  }
+});
 
 for (const name of pluginNames()) {
   const { version } = require(`../plugins/${name}/mcp-plugin.json`);
@@ -51,7 +86,7 @@ for (const name of pluginNames()) {
         execFileSync(process.execPath, ['-e', script], {
           cwd: dir,
           encoding: 'utf8',
-          env: { ...process.env, DATA_DIR: path.join(dir, 'data') },
+          env: { PATH: process.env.PATH, DATA_DIR: path.join(dir, 'data') },
         }),
       );
       const { tools = [], prompts = [], resources = [] } = packed.capabilities;

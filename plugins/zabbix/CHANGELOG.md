@@ -8,7 +8,7 @@ built into MCP Open Discovery at the time of this release.
 The marketplace also has an earlier `zabbix` 1.0.0, from October 2026. Compared with that one:
 
 - A login from the server's environment is sent only to `ZABBIX_BASE_URL`, and redirects are not followed.
-- A host filter that matches nothing is an error, and so is a time that cannot be read. `limit` is a whole number from 1 to 10,000.
+- A host filter that matches nothing is an error, except in `mcp_od_zabbix_get_inventory`, which searches by name. A time that cannot be read is an error. `limit` is a whole number from 1 to 10,000.
 - `mcp_od_zabbix_get_metrics` refuses `timeFrom` and `timeTill`, which it never applied.
 - A host that Zabbix has not checked has the availability `unknown`.
 - An expired session is renewed. Sessions end after 30 minutes without use.

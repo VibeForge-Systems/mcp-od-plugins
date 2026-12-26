@@ -5,7 +5,7 @@ Each plugin has its own folder, version and changelog, so it can be released wit
 
 | Plugin                                    | What it does                                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------- |
-| [credentials](plugins/credentials/)       | Stores the credentials that other plugins use, encrypted with AES-256-GCM |
+| [credentials](plugins/credentials/)       | Stores the credentials that other plugins use, with the secrets encrypted |
 | [memory-cmdb](plugins/memory-cmdb/)       | Keeps configuration items in a SQLite database                            |
 | [net-utils](plugins/net-utils/)           | Network discovery and diagnostic tools                                    |
 | [nmap](plugins/nmap/)                     | Network scans with nmap                                                   |
@@ -25,7 +25,7 @@ server installs a plugin only when it trusts the key that signed it.
 [Plugin operations](https://github.com/VibeForge-Systems/mcp-open-discovery/blob/main/docs/PLUGIN_OPERATIONS.md)
 explains how to trust a key, install a plugin and update one.
 
-An archive built from this repository is not signed, so a server refuses it as it is.
+An archive built from this repository is not signed, so a server with the default settings refuses it.
 
 ## Build and test
 

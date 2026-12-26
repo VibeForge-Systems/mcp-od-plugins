@@ -6,7 +6,7 @@
 // It did not. The fields were added to the type, persisted by the store and returned by
 // listCredentials, but the markdown renderer still emitted the original four columns
 // (ID | Type | Username | URL), so the posture stayed invisible in the exact place someone would
-// look for it. Caught by running the tool against a live server rather than by any test.
+// look for it.
 //
 // The subtle half is the UNSET case. An absent verify_ssl means verification is ON, so a blank
 // cell reads as the opposite of the truth — precisely the misleading-by-omission problem that

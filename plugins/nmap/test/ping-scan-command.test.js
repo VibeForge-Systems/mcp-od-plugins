@@ -3,9 +3,8 @@
 // The nmap ping scan's argv, for each option. No nmap binary runs here.
 //
 // Why `privileged` exists: unprivileged, `nmap -sn` probes TCP 80 and 443 and nothing else, so a
-// host that firewalls both reads as down. Measured on a /24 home LAN through this tool: the
-// unprivileged sweep missed three hosts that drop 80 and 443; a privileged sweep of the same /24
-// found them by ARP. It stays opt-in because it needs raw sockets, so the default argv must not
+// host that firewalls both reads as down. A privileged sweep
+// finds it by ARP on the local segment. It stays opt-in because it needs raw sockets, so the default argv must not
 // change: a deployment without CAP_NET_RAW that works today keeps working.
 
 const assert = require('node:assert/strict');

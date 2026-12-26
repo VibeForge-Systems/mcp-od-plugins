@@ -296,8 +296,7 @@ function resolveDefaultCredentialId(store: CredentialStore): string {
 // /api2/json/nodes comes back as: no such file /nodes. JSON.parse then throws
 //   Unexpected token o, ... is not valid JSON
 // and that was the entire error an operator saw: a message about the parser's assumption, with
-// no URL, no status code and no body. It is the same failure shape as the IV error fixed in
-// d014a6f, and it cost real time to diagnose. Say what was requested and what came back.
+// no URL, no status code and no body. Say what was requested and what came back.
 /**
  * The sibling of describeNonJsonResponse, for the case where the body parsed FINE and simply
  * carries no ticket.
@@ -307,11 +306,8 @@ function resolveDefaultCredentialId(store: CredentialStore): string {
  * lines below carefully reported both. The asymmetry was the bug: every distinct cause arrived as
  * one indistinguishable sentence.
  *
- * It cost real diagnostic time. Someone auditing this server hit it with a credential holding a
- * Proxmox API TOKEN stored as a password, and had to reason from Proxmox's auth design to explain
- * the failure, because the message itself could not tell them whether the password was wrong, the
- * realm was wrong, or the response was malformed. Worse, the message names the wrong party: it
- * says the RESPONSE was invalid when a 401 means the CREDENTIALS were refused.
+ * It could not tell a wrong password from a wrong realm or a malformed response. It also named the
+ * wrong party: it said the RESPONSE was invalid when a 401 means the CREDENTIALS were refused.
  *
  * Reports the username@realm actually presented, because a wrong realm is the most common cause
  * and is invisible otherwise. Never the secret.

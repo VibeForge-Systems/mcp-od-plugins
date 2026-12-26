@@ -28,6 +28,11 @@ const KEY_ID = 'test-key';
 const keys = crypto.generateKeyPairSync('ed25519');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'od-server-'));
 
+// The settings of whoever runs this must not reach the server, a database path least of all. NODE_ names
+// include the one that the test runner talks to this file with.
+for (const name of Object.keys(process.env)) {
+  if (!/^(PATH|HOME|TMPDIR|OD_SERVER_DIR|NODE_.*)$/.test(name)) delete process.env[name];
+}
 Object.assign(process.env, {
   DATA_DIR: dir,
   PLUGIN_DB_PATH: path.join(dir, 'plugin_store.db'),
@@ -72,10 +77,10 @@ const CALLS = {
     const { messages } = await client.getPrompt({ name: 'capacity_planning', arguments: { timeframe: '9 months' } });
     assert.match(messages[0].content.text, /9 months/);
   },
-  // No Proxmox server is needed to see that it reads the credential store.
+  // Its own tests use a Proxmox server. Here there is no credential for one, and it says so.
   proxmox: tool('mcp_od_proxmox_list_nodes', {}, (data, answer) => {
     assert.equal(answer.isError, true);
-    assert.match(answer.content[0].text, /credential/i);
+    assert.match(answer.content[0].text, /No Proxmox credentials found/);
   }),
   snmp: async (client) => {
     const { structuredContent } = await client.callTool({

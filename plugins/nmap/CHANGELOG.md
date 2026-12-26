@@ -11,4 +11,4 @@ The marketplace also has an earlier `nmap` 1.0.0, from October 2026. Compared wi
 - One call covers at most 4,096 addresses (`MCP_OD_MAX_SCAN_ADDRESSES`), at most 8 scans run at once, and `timing_template` 5 needs `MCP_OD_NMAP_ALLOW_T5`.
 - `mcp_od_nmap_ping_scan` takes `privileged` and `timing_template`.
 - Targets that nmap skipped are reported as `warnings`.
-- Each program that a tool runs gets a short list of environment variables, a deadline and at most 1 MiB of output, and ends when the client cancels the call. At most 32 run at once.
+- Each program that a tool runs gets a short list of environment variables and at most 1 MiB of output, and ends when the client cancels the call. At most 32 run at once.

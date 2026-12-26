@@ -3,8 +3,7 @@
 // The credentials store used to fail silently in four separate ways, and they compounded:
 // a write reported success:true while storing something unreadable, and the eventual read
 // reported Node's verbatim "Invalid initialization vector" — a message about the legacy CBC
-// fallback's assumption, not about what was actually wrong. On a live server that produced four
-// identical reproductions that distinguished nothing.
+// fallback's assumption, not about what was actually wrong.
 //
 // Each test below asserts the SPECIFIC diagnosis is reachable, not merely that something threw.
 // A test that only asserts `throws` would pass against the original code, which also threw.
@@ -79,8 +78,8 @@ function testUnrecognisedFormatIsNotReportedAsAnIvProblem() {
   withStore({ MCP_CREDS_KEY: GOOD_KEY }, (store, dir) => {
     store.addCredential({ id: 'c', type: 'password', password: 'secret' });
 
-    // Corrupt the stored value into something in NEITHER format — exactly what the live server
-    // hit. Previously this surfaced as "Invalid initialization vector".
+    // Corrupt the stored value into something in NEITHER format — which
+    // could happen. Previously this surfaced as "Invalid initialization vector".
     const file = path.join(dir, 'mcp_creds_store.json');
     const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
     raw.c.password = 'not-a-real-blob:neither-is-this';

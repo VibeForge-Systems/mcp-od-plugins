@@ -136,9 +136,7 @@ export interface PingScanArgs {
  * nothing else, so a host whose firewall drops both reads as down. Privileged on the local
  * segment, it asks by ARP, which a host firewall does not filter.
  *
- * Measured against a /24 home LAN through this tool: the unprivileged sweep missed three hosts
- * that firewall 80 and 443, and a privileged sweep of the same /24 found them (30 hosts up in
- * 18.15 s). `--privileged` is opt-in because it needs raw sockets (root or CAP_NET_RAW); where
+ * `--privileged` is opt-in because it needs raw sockets (root or CAP_NET_RAW); where
  * the runtime lacks them nmap refuses and the call fails, rather than silently degrading.
  */
 export function buildPingScanCommand(args: PingScanArgs): string[] {

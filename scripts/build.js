@@ -102,6 +102,13 @@ function vendor(names) {
   return { files, names: vendored.sort(), fromServer: fromServer.sort() };
 }
 
+/** Whether a release is in a range ^MAJOR.MINOR.PATCH. The server takes no other form, and no major 0. */
+function inCaretRange(version, range) {
+  if (!/^\^[1-9]\d*\.\d+\.\d+$/.test(range) || !/^\d+\.\d+\.\d+$/.test(version)) return false;
+  const [have, want] = [version, range.slice(1)].map((text) => text.split('.').map(Number));
+  return have[0] === want[0] && (have[1] > want[1] || (have[1] === want[1] && have[2] >= want[2]));
+}
+
 /** The mcpod-dist-v2 record, as the server's docs/PLUGIN_AUTHORING.md defines it. */
 function distRecord(files) {
   const sorted = [...files].sort((a, b) => byteOrder(a.path, b.path));
@@ -132,7 +139,18 @@ function buildPlugin(name) {
       `${name} uses [${vendored.fromServer}] from the server, but its hostDependencies are [${declared}]`,
     );
   }
+  for (const { name: dependency, version } of manifest.hostDependencies ?? []) {
+    const have = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'node_modules', dependency, 'package.json'), 'utf8'),
+    ).version;
+    if (!inCaretRange(have, version)) {
+      throw new Error(`${name} wants ${dependency} ${version}, which ${have} here does not satisfy`);
+    }
+  }
   const files = [...own, ...vendored.files];
+  if (!files.some((file) => `dist/${file.path}` === manifest.entry)) {
+    throw new Error(`${name} has no file ${manifest.entry}, which its manifest names as the entry`);
+  }
   for (const file of files) {
     if (file.path.endsWith('.node')) throw new Error(`${file.path} is compiled for one platform`);
     if (!/^[\w@+-](?:[\w@+./-]*[\w@+-])?$/.test(file.path)) throw new Error(`The server refuses the name ${file.path}`);
@@ -166,6 +184,6 @@ function main(names) {
   }
 }
 
-module.exports = { buildPlugin, pluginNames };
+module.exports = { inCaretRange, buildPlugin, pluginNames };
 
 if (require.main === module) main(process.argv.slice(2));

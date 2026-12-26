@@ -1,6 +1,7 @@
 # credentials
 
-Stores the credentials that other plugins use, encrypted with AES-256-GCM.
+Stores the credentials that other plugins use. Passwords, keys and tokens are encrypted with AES-256-GCM.
+Ids, user names, URLs and notes are not, so keep secrets out of those.
 
 | Tool                            | What it does                                                        |
 | ------------------------------- | ------------------------------------------------------------------- |
