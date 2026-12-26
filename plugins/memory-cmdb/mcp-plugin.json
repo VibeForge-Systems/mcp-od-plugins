@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "2",
+  "name": "memory-cmdb",
+  "id": "com.vibeforge.mcp-od.memory-cmdb",
+  "version": "1.1.0",
+  "entry": "dist/index.js",
+  "description": "CMDB / Configuration Item memory with SQLite persistence. NOT encrypted at rest: values are stored as plaintext JSON in the SQLite file, so keep secrets out of CMDB memory. Stores infrastructure CI objects keyed by ci:type:identifier.",
+  "author": "VibeForge Systems",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "dependenciesPolicy": "bundled-only",
+  "hostDependencies": [
+    {
+      "name": "better-sqlite3",
+      "version": "^12.8.0"
+    }
+  ],
+  "permissions": {
+    "fsRead": true
+  },
+  "capabilities": {
+    "tools": [
+      "mcp_od_memory_get",
+      "mcp_od_memory_set",
+      "mcp_od_memory_merge",
+      "mcp_od_memory_query",
+      "mcp_od_memory_clear",
+      "mcp_od_memory_stats",
+      "mcp_od_memory_rotate_key",
+      "mcp_od_memory_save",
+      "mcp_od_memory_migrate_from_filesystem"
+    ]
+  }
+}

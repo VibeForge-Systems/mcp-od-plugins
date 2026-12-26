@@ -1,0 +1,26 @@
+{
+  "manifestVersion": "2",
+  "name": "zabbix",
+  "id": "com.vibeforge.mcp-od.zabbix",
+  "version": "1.1.0",
+  "entry": "dist/index.js",
+  "description": "Zabbix monitoring platform integration — host discovery, metrics, alerts, problems, events and triggers.",
+  "author": "VibeForge Systems",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "dependenciesPolicy": "bundled-only",
+  "permissions": {
+    "network": true
+  },
+  "capabilities": {
+    "tools": [
+      "mcp_od_zabbix_host_discover",
+      "mcp_od_zabbix_get_metrics",
+      "mcp_od_zabbix_get_alerts",
+      "mcp_od_zabbix_get_inventory",
+      "mcp_od_zabbix_get_problems",
+      "mcp_od_zabbix_get_events",
+      "mcp_od_zabbix_get_triggers"
+    ]
+  }
+}

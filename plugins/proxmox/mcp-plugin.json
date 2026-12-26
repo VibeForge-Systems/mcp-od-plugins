@@ -1,0 +1,30 @@
+{
+  "manifestVersion": "2",
+  "name": "proxmox",
+  "id": "com.vibeforge.mcp-od.proxmox",
+  "version": "1.1.0",
+  "entry": "dist/index.js",
+  "description": "Proxmox VE hypervisor integration — nodes, VMs, containers, storage, networks and cluster resources.",
+  "author": "VibeForge Systems",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "dependenciesPolicy": "bundled-only",
+  "permissions": {
+    "network": true,
+    "fsRead": true
+  },
+  "capabilities": {
+    "tools": [
+      "mcp_od_proxmox_list_nodes",
+      "mcp_od_proxmox_get_node_details",
+      "mcp_od_proxmox_list_vms",
+      "mcp_od_proxmox_get_vm_details",
+      "mcp_od_proxmox_list_containers",
+      "mcp_od_proxmox_get_container_details",
+      "mcp_od_proxmox_list_storage",
+      "mcp_od_proxmox_list_networks",
+      "mcp_od_proxmox_cluster_resources",
+      "mcp_od_proxmox_get_metrics"
+    ]
+  }
+}
