@@ -142,7 +142,11 @@ test('the real program answers a route lookup', { skip: !LINUX }, async () => {
   try {
     for (const destination of ['127.0.0.1', 'localhost']) {
       const result = await call('route', { destination });
-      assert.match(String(result.data?.raw_output), /^local \S+ dev lo\b/, JSON.stringify(result));
+      assert.match(
+        String(result.data?.raw_output),
+        /^local (?:127\.0\.0\.1|::1 from ::) dev lo\b/,
+        JSON.stringify(result),
+      );
     }
   } finally {
     process.env.PATH = path;
