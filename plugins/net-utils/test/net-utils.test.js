@@ -4,6 +4,7 @@
 
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { delimiter } = require('node:path');
 const zlib = require('node:zlib');
 const { after, before, test } = require('node:test');
 
@@ -11,6 +12,7 @@ const { isPublicAddress } = require('../dist/http-fetch.js');
 const manifest = require('../mcp-plugin.json');
 const { callTool, installFakePrograms, captureTypedPlugin } = require('../../../test/helpers/plugins.js');
 
+const LINUX = process.platform === 'linux';
 const LIMIT = 2 * 1024 * 1024;
 const ENCODED = {
   gzip: ['gzip', zlib.gzipSync('hello')],
@@ -24,7 +26,7 @@ const ENCODED = {
 };
 
 const echo = (args) => print(`ran ${args.join(' ')}`);
-const programs = installFakePrograms({ ping: echo, whois: echo, arp: echo, ifconfig: echo, route: echo });
+const programs = installFakePrograms({ ping: echo, whois: echo, arp: echo, ifconfig: echo, route: echo, ip: echo });
 const seen = [];
 const server = http.createServer((request, response) => {
   seen.push(request.url);
@@ -115,6 +117,40 @@ test('a valid value reaches the program unchanged, after the end-of-options mark
   assert.deepEqual(await ran('arp', { host: '192.0.2.1' }), ['-a', '--', '192.0.2.1']);
   assert.deepEqual(await ran('whois', { query: '64496' }), ['--', '64496']);
   assert.deepEqual(await ran('ifconfig', { interface: 'br-lan' }), ['br-lan']);
+});
+
+test('a route lookup asks for one address, over the interface a zone names', { skip: !LINUX }, async () => {
+  const ran = async (input) => {
+    programs.reset();
+    assert.equal((await call('route', input)).refused, undefined);
+    return programs.calls().map(({ name, args }) => [name, ...args]);
+  };
+  assert.deepEqual(await ran({ destination: '192.0.2.1' }), [['ip', 'route', 'get', '192.0.2.1']]);
+  assert.deepEqual(await ran({ destination: 'fe80::1%eth0' }), [['ip', 'route', 'get', 'fe80::1', 'oif', 'eth0']]);
+  // ip takes no names, so the tool looks the address up.
+  const [[, , , address]] = await ran({ destination: 'localhost' });
+  assert.ok(['127.0.0.1', '::1'].includes(address), address);
+  assert.deepEqual(await ran({}), [['route', '-n']]);
+});
+
+test('the real program answers a route lookup', { skip: !LINUX }, async () => {
+  const path = process.env.PATH;
+  process.env.PATH = path
+    .split(delimiter)
+    .filter((dir) => dir !== programs.dir)
+    .join(delimiter);
+  try {
+    for (const destination of ['127.0.0.1', 'localhost']) {
+      const result = await call('route', { destination });
+      assert.match(
+        String(result.data?.raw_output),
+        /^local (?:127\.0\.0\.1|::1 from ::) dev lo\b/,
+        JSON.stringify(result),
+      );
+    }
+  } finally {
+    process.env.PATH = path;
+  }
 });
 
 test('redirects stop at the limit the caller gave', async () => {
