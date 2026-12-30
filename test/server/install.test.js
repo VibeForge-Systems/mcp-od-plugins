@@ -8,7 +8,6 @@
 
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { createRequire } = require('node:module');
 const net = require('node:net');
@@ -16,16 +15,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
 
-const AdmZip = require('adm-zip');
-
 const { pluginNames } = require('../../scripts/build.js');
 const { startHttp } = require('../helpers/http_fixture.js');
 const { installFakePrograms } = require('../helpers/plugins.js');
+const { releaseSigner } = require('../helpers/release.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SERVER = path.resolve(process.env.OD_SERVER_DIR ?? path.join(ROOT, '..', 'mcp-open-discovery'));
-const KEY_ID = 'test-key';
-const keys = crypto.generateKeyPairSync('ed25519');
+const signer = releaseSigner();
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'od-server-'));
 
 // The settings of whoever runs this must not reach the server, a database path least of all. NODE_ names
@@ -38,8 +35,7 @@ Object.assign(process.env, {
   PLUGIN_DB_PATH: path.join(dir, 'plugin_store.db'),
   PLUGINS_ROOT: path.join(dir, 'plugins'),
   PLUGIN_STAGING_DIR: path.join(dir, 'staging'),
-  VIBEFORGE_PUBLIC_KEY_ID: KEY_ID,
-  VIBEFORGE_PUBLIC_KEY_PEM: keys.publicKey.export({ type: 'spki', format: 'pem' }),
+  ...signer.env,
 });
 
 const listener = net.createServer((socket) => socket.end());
@@ -100,18 +96,7 @@ const CALLS = {
     )(client),
 };
 
-function archive(name, version, signed) {
-  const zip = new AdmZip(path.join(ROOT, 'build', `${name}@${version}.zip`));
-  const manifest = JSON.parse(zip.readAsText('mcp-plugin.json'));
-  if (signed) {
-    const signature = crypto.sign(null, Buffer.from(manifest.dist.hash), keys.privateKey).toString('base64');
-    manifest.signatures = [{ alg: 'Ed25519', keyId: KEY_ID, signature }];
-    zip.updateFile('mcp-plugin.json', Buffer.from(JSON.stringify(manifest)));
-  }
-  const file = path.join(dir, `${name}-${signed ? 'signed' : 'unsigned'}.zip`);
-  zip.writeZip(file);
-  return file;
-}
+const archive = (name, version, signed) => signer.write(dir, name, version, signed);
 
 let manager;
 let db;
@@ -201,7 +186,7 @@ for (const name of pluginNames()) {
     else await manager.install(signed, { autoActivate: true });
 
     const row = db.getPlugin(id);
-    assert.deepEqual([row.lifecycle_state, row.signature_verified, row.signer_key_id], ['active', 1, KEY_ID]);
+    assert.deepEqual([row.lifecycle_state, row.signature_verified, row.signer_key_id], ['active', 1, signer.keyId]);
     if (builtin) assert.equal(db.getPlugin(builtin.id).lifecycle_state, 'inactive');
 
     const client = await connect();

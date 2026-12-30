@@ -65,7 +65,7 @@ https.request = function recordRequest(options, onResponse) {
         record.path === TICKET_PATH
           ? { data: { ticket: 'PVE:test', CSRFPreventionToken: 'csrf' } }
           : // One node, guest or configuration is an object, and everything else a list.
-            { data: /\/(status|config|current)$/.test(record.path) ? {} : [] };
+            { data: /\/(status|config|current)$/.test(record.path) ? { status: 'running' } : [] };
       response.emit('data', Buffer.from(JSON.stringify(body)));
       response.emit('end');
     });
@@ -79,7 +79,8 @@ function describeRequests(list) {
 
 // --- Credentials: one token, one ticket ----------------------------------------------------------
 
-const { encrypt } = require(path.join(PLUGIN_DIST, 'creds-crypto.js'));
+const { encryptWith, getCredsKey } = require(path.join(PLUGIN_DIST, 'creds-crypto.js'));
+const encrypt = (text) => encryptWith(text, getCredsKey());
 fs.writeFileSync(
   path.join(dataDir, 'mcp_creds_store.json'),
   JSON.stringify({

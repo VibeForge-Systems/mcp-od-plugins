@@ -1,5 +1,10 @@
 # zabbix changelog
 
+## 1.2.0
+
+- With discovery claims on (`CLAIMS_ENABLED`), `mcp_od_zabbix_host_discover` makes no claims from a server the caller named, unless `CLAIMS_ALLOW_CALLER_SOURCES` is on. The claims then carry that server's origin. A server older than that setting refuses such claims.
+- In the markdown format, the data is in a fenced JSON block, where nothing in it is a link, an image or HTML.
+
 ## 1.1.0
 
 The first release from this repository. It has the tools and behaviour of the `zabbix` 1.0.0 that is

@@ -2,7 +2,7 @@
   "manifestVersion": "2",
   "name": "snmp",
   "id": "com.vibeforge.mcp-od.snmp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "dist/index.js",
   "description": "SNMP v1/v2c/v3 agent discovery and polling — sessions, GET/WALK/TABLE, device inventory, interface discovery, topology mapping.",
   "author": "VibeForge Systems",

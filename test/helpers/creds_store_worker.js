@@ -7,7 +7,7 @@
 // DATA_DIR comes from the environment and is read by the plugin at module load, which is why every
 // scenario runs in its own process. Modes:
 //
-//   seed      add the fixture credentials and plant one legacy CBC value
+//   seed      add the fixture credentials; with bound, put the store in the bound format
 //   op        run one store operation (rotate | update | add), optionally crashing:
 //               crashAt: N     SIGKILL this process immediately BEFORE the Nth filesystem mutation
 //               tornAt:  N     at the Nth mutation, if it is a data write, write half the bytes,
@@ -21,7 +21,6 @@
 // SIGKILL, not exit: no finally block, no exit handler, no flush. It is the closest a test can get to
 // pulling the power, and it leaves the lock file behind the way a real crash does.
 
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -75,34 +74,44 @@ function armCrash({ crashAt, tornAt, crashAfterRenameTo }) {
   return () => count;
 }
 
-function legacyCbc(plain, key) {
-  const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
-  return `${iv.toString('base64')}:${cipher.update(plain, 'utf8', 'base64')}${cipher.final('base64')}`;
+/**
+ * Puts the store in the bound format with the plugin's own functions. An operator has the server's
+ * scripts/creds-store.js for that, which test/server/creds-store-format.test.js runs.
+ */
+function bindStore() {
+  const creds = require(path.join(path.dirname(CREDENTIALS_STORE), 'creds-crypto.js'));
+  const key = creds.getCredsKey();
+  const bound = creds.newBoundCredsStore();
+  for (const [id, record] of creds.credsEntries(creds.readCredsStoreFile())) {
+    const entry = { ...record };
+    for (const field of creds.CREDS_SECRET_FIELDS) {
+      if (record[field]) {
+        entry[field] = creds.sealCredsSecret(bound, id, entry, field, creds.decryptWith(record[field], key), key);
+      }
+    }
+    creds.sealCredsRecord(bound, id, entry, key);
+    bound[id] = entry;
+  }
+  creds.writeCredsStoreFile(bound);
 }
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-function main() {
+async function main() {
   const mode = process.argv[2];
   const args = process.argv[3] ? JSON.parse(process.argv[3]) : {};
 
   if (mode === 'seed') {
     const store = require(CREDENTIALS_STORE);
     for (const credential of args.credentials) {
-      store.addCredential(credential);
+      await store.addCredential(credential);
     }
     if (args.legacy) {
-      // A value written by the pre-GCM store, which a rotation must migrate rather than strand.
-      const dataDir = process.env.DATA_DIR;
-      const key = fs.readFileSync(path.join(dataDir, 'mcp_creds_key'));
-      const file = path.join(dataDir, 'mcp_creds_store.json');
-      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-      raw[args.legacy.id][args.legacy.field] = legacyCbc(args.legacy.value, key);
-      fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+      await store.updateCredential({ id: args.legacy.id, [args.legacy.field]: args.legacy.value });
     }
+    if (args.bound) bindStore();
     return;
   }
 
@@ -110,11 +119,11 @@ function main() {
     const store = require(CREDENTIALS_STORE);
     const mutations = armCrash(args);
     if (args.op === 'rotate') {
-      store.rotateKey();
+      await store.rotateKey();
     } else if (args.op === 'update') {
-      store.updateCredential(args.input);
+      await store.updateCredential(args.input);
     } else if (args.op === 'add') {
-      store.addCredential(args.input);
+      await store.addCredential(args.input);
     } else {
       throw new Error(`unknown op ${args.op}`);
     }
@@ -131,7 +140,7 @@ function main() {
       for (const { id, field } of args.targets) {
         const value = `${args.worker}-${field}-${round}`;
         // Only the path of the url changes. Another origin would need the secrets in the same call.
-        store.updateCredential({ id, [field]: field === 'url' ? `${args.origin}/${value}` : value });
+        await store.updateCredential({ id, [field]: field === 'url' ? `${args.origin}/${value}` : value });
       }
     }
     return;
@@ -142,27 +151,28 @@ function main() {
     while (!fs.existsSync(args.startFile)) {
       sleep(2);
     }
-    store.addCredential({ id: args.id, type: 'password', password: args.password });
+    await store.addCredential({ id: args.id, type: 'password', password: args.password });
     return;
   }
 
   if (mode === 'view') {
     // The proxmox view first: it must not depend on the credentials plugin having finalised.
     const proxmox = require(PROXMOX_CRYPTO);
+    const stored = proxmox.readCredsStoreFile();
     const proxmoxView = {};
-    for (const [id, entry] of Object.entries(proxmox.readCredsStoreFile())) {
+    for (const [id, entry] of Object.entries(stored)) {
       proxmoxView[id] = {};
       for (const field of proxmox.CREDS_SECRET_FIELDS) {
         if (entry[field]) {
-          proxmoxView[id][field] = proxmox.decrypt(entry[field]);
+          proxmoxView[id][field] = proxmox.openCredsSecret(stored, id, entry, field);
         }
       }
     }
 
     const store = require(CREDENTIALS_STORE);
     const view = {};
-    for (const { id } of store.listCredentials().credentials) {
-      view[id] = store.getCredential(id, true);
+    for (const { id } of (await store.listCredentials()).credentials) {
+      view[id] = await store.getCredential(id, true);
     }
     process.stdout.write(JSON.stringify({ proxmoxView, view }));
     return;
@@ -172,21 +182,22 @@ function main() {
     // Field by field, recording a failure instead of stopping at it: for a store that holds a value
     // no key on disk can read, which must cost that value and nothing else.
     const proxmox = require(PROXMOX_CRYPTO);
+    const stored = proxmox.readCredsStoreFile();
     const fields = {};
-    for (const [id, entry] of Object.entries(proxmox.readCredsStoreFile())) {
+    for (const [id, entry] of Object.entries(stored)) {
       for (const field of proxmox.CREDS_SECRET_FIELDS) {
         if (!entry[field]) {
           continue;
         }
         try {
-          fields[`${id}.${field}`] = proxmox.decrypt(entry[field]);
+          fields[`${id}.${field}`] = proxmox.openCredsSecret(stored, id, entry, field);
         } catch {
           fields[`${id}.${field}`] = null;
         }
       }
     }
     // Then a locked operation through the credentials plugin, which finalises the rotation.
-    require(CREDENTIALS_STORE).listCredentials();
+    await require(CREDENTIALS_STORE).listCredentials();
     process.stdout.write(JSON.stringify({ fields }));
     return;
   }
@@ -194,4 +205,7 @@ function main() {
   throw new Error(`unknown mode ${mode}`);
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

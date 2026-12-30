@@ -1,5 +1,14 @@
 # snmp changelog
 
+## 1.2.0
+
+- A result is at most 4 MiB long, and says when it was cut. `MCP_OD_MAX_RESULT_BYTES` changes that, from 65536 to 67108864. With another value every tool that asks a device is refused.
+- `MCP_OD_MAX_SNMP_DISCOVERY_ADDRESSES` sets how many addresses `mcp_od_snmp_discover` and `mcp_od_snmp_network_topology` may cover, up to 4096. The default, 256, is a /24 as before.
+- Results count the values a device sent without being asked for them, as `droppedVarbinds`.
+- A session is checked again whenever it is used.
+- The sessions are forgotten when the plugin is deactivated and when the server stops. This needs a server that calls `deactivatePlugin`; on an older one they end 10 minutes after their last use, as before.
+- A program that is stopped for writing too much no longer fills the server's memory until it ends.
+
 ## 1.1.0
 
 The first release from this repository. It has the tools and behaviour of the `snmp` 1.0.0 that is

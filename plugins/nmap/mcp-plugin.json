@@ -2,7 +2,7 @@
   "manifestVersion": "2",
   "name": "nmap",
   "id": "com.vibeforge.mcp-od.nmap",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "dist/index.js",
   "description": "Nmap network scanner — ping sweep, TCP SYN/connect/UDP port scans and service version detection.",
   "author": "VibeForge Systems",

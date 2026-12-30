@@ -14,6 +14,7 @@ Reads hosts, metrics, problems and events from Zabbix. It changes nothing there.
 
 Set `ZABBIX_BASE_URL`, `ZABBIX_USERNAME` and `ZABBIX_PASSWORD` on the server. That login is sent only to
 `ZABBIX_BASE_URL`. A call may name another server when it brings its own user name and password.
+With discovery claims on, such a server's answers become claims only when `CLAIMS_ALLOW_CALLER_SOURCES` is on.
 
 A release runs inside the server's process. The copy that is built into the server runs in the server's
 plugin sandbox when `MCPOD_SANDBOX_TIER` selects it.

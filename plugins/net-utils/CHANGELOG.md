@@ -1,5 +1,9 @@
 # net-utils changelog
 
+## 1.1.1
+
+- A program that is stopped for writing too much no longer fills the server's memory until it ends.
+
 ## 1.1.0
 
 The first release from this repository. It has the tools and behaviour of the `net-utils` 1.0.0 that
