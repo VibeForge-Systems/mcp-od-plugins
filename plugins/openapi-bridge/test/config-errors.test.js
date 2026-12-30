@@ -176,6 +176,18 @@ function main() {
     );
   });
 
+  check('a specification file with * in its path is refused, and one without it still loads', () => {
+    for (const file of ['/etc/*', '/srv/specs/a*.json']) {
+      const error = captureThrow(JSON.stringify({ specs: [{ apiId: 'petstore', file }] }));
+      assert.match(error.message, /must not contain \*/);
+      assert.deepEqual(error.cause.issues[0].path, ['specs', 0, 'file']);
+    }
+    const loaded = withConfigEnv(JSON.stringify({ specs: [{ apiId: 'petstore', file: '/srv/specs/a.json' }] }), () =>
+      loadBridgeConfig(),
+    );
+    assert.equal(loaded.specs.length, 1);
+  });
+
   if (failures > 0) {
     console.error(`FAIL openapi-bridge/config-errors (${failures} check(s) failed)`);
     process.exit(1);
