@@ -31,7 +31,8 @@ const AUDIT = path.join(dataDir, 'mcp_creds_audit.log');
 
 const { captureTypedPlugin } = require('../../../test/helpers/plugins.js');
 const { listenEphemeral } = require('../../../test/helpers/ephemeral.js');
-const { encrypt } = require(path.join(PLUGIN_DIST, 'creds-crypto.js'));
+const { encryptWith, getCredsKey } = require(path.join(PLUGIN_DIST, 'creds-crypto.js'));
+const encrypt = (text) => encryptWith(text, getCredsKey());
 const client = require(path.join(PLUGIN_DIST, 'client.js'));
 
 // Every character here is one that some encoding writes differently.
@@ -237,7 +238,7 @@ async function testDestinations() {
     }
     for (const data of ['text', 7, { a: 1 }]) {
       onGet = (_request, response) => json(response, 200, { data });
-      await refused('a', /something other than the list/);
+      await refused('a', /something other than what was asked for/);
     }
     onGet = (_request, response) => json(response, 200, { data: null });
     await succeeds('a');
@@ -329,7 +330,8 @@ async function testEchoes() {
     },
     'an errors list': (request, response) =>
       json(response, 200, { errors: [request.headers.authorization ?? request.headers.cookie] }),
-    data: (request, response) => json(response, 200, { data: [{ node: 'n', echo: request.headers }] }),
+    data: (request, response) =>
+      json(response, 200, { data: [{ node: 'n', status: 'online', echo: request.headers }] }),
   };
   for (const [what, handler] of Object.entries(echoes)) {
     for (const id of Object.keys(records)) {
@@ -389,7 +391,11 @@ async function testEchoes() {
       store(records);
       onGet = (request, response) => {
         response.writeHead(status);
-        response.end(escaped({ data: [{ headers: request.headers, [request.headers.cookie ?? 'x']: 1 }] }));
+        response.end(
+          escaped({
+            data: [{ node: 'n', status: 'online', headers: request.headers, [request.headers.cookie ?? 'x']: 1 }],
+          }),
+        );
       };
       for (const id of Object.keys(records)) {
         const { text } = await listNodes(id);
@@ -419,7 +425,8 @@ async function testEchoes() {
 
   await check('digits of a password inside a number leave the answer valid', async () => {
     store({ a: { ...TICKET_RECORD, password: encrypt('17179869184') } });
-    onGet = (_request, response) => json(response, 200, { data: [{ node: 'n', maxmem: 117179869184 }] });
+    onGet = (_request, response) =>
+      json(response, 200, { data: [{ node: 'n', status: 'online', maxmem: 117179869184 }] });
     assert.match(await succeeds('a'), /117179869184/);
   });
 
@@ -582,7 +589,7 @@ async function testBounds() {
   await check('a character split between two packets arrives whole', async () => {
     store({ a: TOKEN_RECORD });
     onGet = (_request, response) => {
-      const body = Buffer.from('{"data":[{"node":"ü"}]}');
+      const body = Buffer.from('{"data":[{"node":"ü","status":"online"}]}');
       const cut = body.indexOf(0xc3) + 1;
       response.writeHead(200);
       response.write(body.subarray(0, cut));

@@ -1,5 +1,11 @@
 # nmap changelog
 
+## 1.2.0
+
+- A result is at most 4 MiB long, and says when it was cut. `MCP_OD_MAX_RESULT_BYTES` changes that, from 65536 to 67108864. With another value every scan is refused.
+- A target that is not in its own format is refused by the input schema, before the tool runs.
+- A program that is stopped for writing too much no longer fills the server's memory until it ends.
+
 ## 1.1.0
 
 The first release from this repository. It has the tools and behaviour of the `nmap` 1.0.0 that is

@@ -2,7 +2,7 @@
   "manifestVersion": "2",
   "name": "zabbix",
   "id": "com.vibeforge.mcp-od.zabbix",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "dist/index.js",
   "description": "Zabbix monitoring platform integration — host discovery, metrics, alerts, problems, events and triggers.",
   "author": "VibeForge Systems",

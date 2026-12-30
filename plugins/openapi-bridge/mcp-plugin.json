@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
   "name": "openapi-bridge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "dist/index.js",
   "description": "Enterprise OpenAPI-to-MCP bridge. Ingests OpenAPI 3.x specs and registers MCP tools with per-spec upstream auth and AMQP-native delivery.",
   "author": "VibeForge Systems",

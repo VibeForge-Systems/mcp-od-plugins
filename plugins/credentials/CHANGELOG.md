@@ -1,8 +1,20 @@
 # credentials changelog
 
-## 1.1.1
+## 1.2.0
 
-- Two processes no longer write the credential store at once after its lock is released or broken. A process that waited for the lock could take a lock released at that moment for a stale one and move aside the lock that another process had just taken, and one of two updates was then lost. Update the `proxmox` plugin to 1.1.1 as well: both take this lock.
+Before you update:
+
+- `MCP_CREDS_KEY` must be exactly one key: 32 bytes in base64, as `openssl rand -base64 32` prints. White space around it is ignored. With anything else, such as quotes or a comment, the plugin does not start. The extra characters were ignored before, so remove them and the key stays the same.
+- Update this plugin and `proxmox` in any order. They keep working together on one store meanwhile. Do not leave one behind: the lock below protects the store fully only when both have it.
+- [Migrate the store](https://github.com/VibeForge-Systems/mcp-open-discovery/blob/main/docs/OPERATIONS.md#protecting-the-credential-store-against-changes-on-disk) only when both are at 1.2.0 on every server that uses it. An older plugin fails on a migrated store and changes nothing in it. The command, `scripts/creds-store.js`, comes with the server; a server without that file cannot migrate a store.
+- A secret in the AES-256-CBC format of very early versions is read by the migration only. Migrate, or enter it again with `mcp_od_credentials_update`.
+
+Changes:
+
+- Two processes no longer write the credential store at once after its lock is released or broken, which could lose one of two updates. While another process holds the lock, the server goes on with other calls.
+- The plugin also reads a store that was migrated to the format that shows changes made on disk. It writes the format it finds, and never converts a store itself. In a migrated store, a record that was changed outside the server is not used. `mcp_od_credentials_list` marks it `unverified`, and `mcp_od_credentials_remove` removes it.
+- A key rotation that cannot read a secret names the credential and the field, and changes nothing.
+- A stored value with a shortened authentication tag is refused.
 
 ## 1.1.0
 

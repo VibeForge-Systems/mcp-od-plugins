@@ -14,4 +14,4 @@ The server needs the `nmap` program, and root or `CAP_NET_RAW` for the scans tha
 Scan only networks you are allowed to scan.
 
 One call covers at most 4,096 addresses, which `MCP_OD_MAX_SCAN_ADDRESSES` changes. `timing_template`
-5 needs `MCP_OD_NMAP_ALLOW_T5=on`.
+5 needs `MCP_OD_NMAP_ALLOW_T5=on`. A result is at most 4 MiB long, which `MCP_OD_MAX_RESULT_BYTES` changes.
