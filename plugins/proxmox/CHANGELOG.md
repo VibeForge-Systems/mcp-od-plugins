@@ -1,5 +1,9 @@
 # proxmox changelog
 
+## 1.1.1
+
+- Two processes no longer write the credential store at once after its lock is released or broken. A process that waited for the lock could take a lock released at that moment for a stale one and move aside the lock that another process had just taken, and one of two updates was then lost. Update the `credentials` plugin to 1.1.1 as well: both take this lock.
+
 ## 1.1.0
 
 The first release from this repository. It has the tools and behaviour of the `proxmox` 1.0.0 that is
