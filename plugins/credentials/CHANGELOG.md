@@ -5,7 +5,7 @@
 Before you update:
 
 - `MCP_CREDS_KEY` must be exactly one key: 32 bytes in base64, as `openssl rand -base64 32` prints. White space around it is ignored. With anything else, such as quotes or a comment, the plugin does not start. The extra characters were ignored before, so remove them and the key stays the same.
-- Update this plugin and `proxmox` in any order. They keep working together on one store meanwhile.
+- Update this plugin and `proxmox` in any order. They keep working together on one store meanwhile. Do not leave one behind: the lock below protects the store fully only when both have it.
 - [Migrate the store](https://github.com/VibeForge-Systems/mcp-open-discovery/blob/main/docs/OPERATIONS.md#protecting-the-credential-store-against-changes-on-disk) only when both are at 1.2.0 on every server that uses it. An older plugin fails on a migrated store and changes nothing in it. The command, `scripts/creds-store.js`, comes with the server; a server without that file cannot migrate a store.
 - A secret in the AES-256-CBC format of very early versions is read by the migration only. Migrate, or enter it again with `mcp_od_credentials_update`.
 
