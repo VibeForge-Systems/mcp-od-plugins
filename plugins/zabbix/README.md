@@ -1,6 +1,6 @@
 # zabbix
 
-Reads hosts, metrics, problems and events from Zabbix. It changes nothing there.
+Reads hosts, metrics, problems and events from Zabbix 6.0 to 8.0. It changes nothing there.
 
 | Tool                          | What it does                |
 | ----------------------------- | --------------------------- |
