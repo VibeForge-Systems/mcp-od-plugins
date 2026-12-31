@@ -83,7 +83,7 @@ async function check(label, fn) {
 }
 
 /**
- * A stand-in Zabbix server. Answers user.login/host.get/problem.get from the fixtures above and
+ * A stand-in Zabbix server. Answers the login and host.get/problem.get from the fixtures above and
  * records the calls, so a test can assert on what the tool ASKED as well as what it returned.
  */
 function installFetchStub() {
@@ -97,6 +97,8 @@ function installFetchStub() {
     const reply = (result) => Response.json({ jsonrpc: '2.0', id: payload.id, result });
 
     switch (payload.method) {
+      case 'apiinfo.version':
+        return reply('6.4.21');
       case 'user.login':
         return reply('synthetic-session-id');
       case 'host.get': {
@@ -172,12 +174,12 @@ async function runBundle(label, entry) {
       name: 'mcp_od_zabbix_get_problems',
       arguments: { ...credentials('unresolved'), hostFilter: GHOST_HOST },
     });
-    // user.login is bookkeeping — the client authenticates lazily on its first request. What the
-    // tool ASKED about the estate is everything after that.
+    // apiinfo.version and user.login are bookkeeping — the client authenticates lazily on its first
+    // request. What the tool ASKED about the estate is everything after that.
     const asked = stub
       .methods()
       .slice(before)
-      .filter((m) => m !== 'user.login');
+      .filter((m) => m !== 'apiinfo.version' && m !== 'user.login');
 
     await check(`${label}: unresolvable hostFilter returns isError`, () => {
       assert.equal(
