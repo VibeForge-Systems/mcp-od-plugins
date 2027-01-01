@@ -55,6 +55,25 @@ that `OD_SERVER_DIR` names. CI runs both on every pull request.
 | `scripts/`        | The build, and the script that copies the shared modules                       |
 | `server.json`     | The server version the plugins are tested against                              |
 
+## Add or change a plugin
+
+Every `mcp-plugin.json` states its license, copyright holder, source and maintainers. The marketplace
+needs them for new uploads, and `npm run check` fails without them:
+
+```json
+"license": "MPL-2.0",
+"copyright": "VibeForge Systems",
+"repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+"maintainers": [{ "name": "VibeForge Systems", "url": "https://github.com/VibeForge-Systems" }]
+```
+
+- `copyright` is only the name of the holder, a person or an organisation, without "Copyright" or a year.
+- A maintainer has a `name` and can have a `url` that starts with `https://`, and nothing else. Never add an
+  email address: a published version cannot be changed, so it could not be taken back.
+
+The package needs the text of the license too. The build puts [LICENSE](LICENSE) into every archive as
+`dist/LICENSE`, so a plugin needs no copy of its own.
+
 ## Release a plugin
 
 1. Set the new version in `plugins/<name>/mcp-plugin.json` and describe it in the plugin's
@@ -70,5 +89,5 @@ Report a vulnerability in private, as the server's
 
 ## License
 
-[Mozilla Public License 2.0](LICENSE). Each archive also holds the packages the plugin needs, with
-their own licences.
+[Mozilla Public License 2.0](LICENSE). Each archive holds this text, and the packages the plugin needs,
+with their own licences.

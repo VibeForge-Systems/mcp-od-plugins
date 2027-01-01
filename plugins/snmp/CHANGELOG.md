@@ -1,5 +1,9 @@
 # snmp changelog
 
+## 1.2.1
+
+- The package now includes its license text and names its copyright holder and maintainers. No change to the tools.
+
 ## 1.2.0
 
 - A result is at most 4 MiB long, and says when it was cut. `MCP_OD_MAX_RESULT_BYTES` changes that, from 65536 to 67108864. With another value every tool that asks a device is refused.

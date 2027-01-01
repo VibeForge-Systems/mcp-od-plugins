@@ -2,13 +2,15 @@
   "manifestVersion": "2",
   "name": "prompts",
   "id": "com.vibeforge.mcp-od.prompts",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "prompts",
   "entry": "dist/index.js",
   "description": "Infrastructure discovery MCP prompts — CMDB CI classification, network topology analysis, security assessment, capacity planning, incident response, and Proxmox cluster validation.",
   "author": "VibeForge Systems",
   "license": "MPL-2.0",
+  "copyright": "VibeForge Systems",
   "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "maintainers": [{ "name": "VibeForge Systems", "url": "https://github.com/VibeForge-Systems" }],
   "dependenciesPolicy": "bundled-only",
   "capabilities": {
     "prompts": [

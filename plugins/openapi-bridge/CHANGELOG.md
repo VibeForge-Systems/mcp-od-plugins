@@ -1,5 +1,9 @@
 # openapi-bridge changelog
 
+## 1.2.1
+
+- The package now includes its license text and names its copyright holder and maintainers. No change to the tools.
+
 ## 1.2.0
 
 - The path of a document must not contain `*`.

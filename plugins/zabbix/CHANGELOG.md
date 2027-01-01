@@ -1,5 +1,9 @@
 # zabbix changelog
 
+## 1.2.2
+
+- The package now includes its license text and names its copyright holder and maintainers. No change to the tools.
+
 ## 1.2.1
 
 The tools work with Zabbix 7.0, 7.2 and 8.0. They sent parameters that Zabbix does not have, which 6.4 ignores and later versions refuse. Every tool was tried on 6.0, 6.4, 7.0, 7.2 and 8.0.
