@@ -2,12 +2,14 @@
   "manifestVersion": "2",
   "name": "zabbix",
   "id": "com.vibeforge.mcp-od.zabbix",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "entry": "dist/index.js",
   "description": "Zabbix monitoring platform integration — host discovery, metrics, alerts, problems, events and triggers.",
   "author": "VibeForge Systems",
   "license": "MPL-2.0",
+  "copyright": "VibeForge Systems",
   "repository": "https://github.com/VibeForge-Systems/mcp-od-plugins",
+  "maintainers": [{ "name": "VibeForge Systems", "url": "https://github.com/VibeForge-Systems" }],
   "dependenciesPolicy": "bundled-only",
   "permissions": {
     "network": true

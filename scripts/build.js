@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Builds each plugin into build/<name>@<version>.zip: mcp-plugin.json and dist/, with the packages
-// the plugin needs under dist/node_modules.
+// Builds each plugin into build/<name>@<version>.zip: mcp-plugin.json and dist/, with the license of
+// this repository as dist/LICENSE and the packages the plugin needs under dist/node_modules.
 //
 //   node scripts/build.js [plugin...]
 //
@@ -147,7 +147,9 @@ function buildPlugin(name) {
       throw new Error(`${name} wants ${dependency} ${version}, which ${have} here does not satisfy`);
     }
   }
-  const files = [...own, ...vendored.files];
+  // Under dist/, so that dist.hash covers it.
+  const license = { path: 'LICENSE', content: fs.readFileSync(path.join(ROOT, 'LICENSE')) };
+  const files = [...own, license, ...vendored.files];
   if (!files.some((file) => `dist/${file.path}` === manifest.entry)) {
     throw new Error(`${name} has no file ${manifest.entry}, which its manifest names as the entry`);
   }

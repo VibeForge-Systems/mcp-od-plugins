@@ -1,5 +1,9 @@
 # net-utils changelog
 
+## 1.1.2
+
+- The package now includes its license text and names its copyright holder and maintainers. No change to the tools.
+
 ## 1.1.1
 
 - A program that is stopped for writing too much no longer fills the server's memory until it ends.

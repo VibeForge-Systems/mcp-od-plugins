@@ -1,5 +1,9 @@
 # subnet-calculator changelog
 
+## 1.1.1
+
+- The package now includes its license text and names its copyright holder and maintainers. No change to the tools.
+
 ## 1.1.0
 
 The first release from this repository. The marketplace also has 1.0.0, from October 2026.

@@ -62,6 +62,32 @@ for (const name of pluginNames()) {
     );
   });
 
+  test(`${name}: the archive has its license text, and names its copyright holder, source and maintainers`, () => {
+    const zip = new AdmZip(file);
+    const packed = JSON.parse(zip.readAsText('mcp-plugin.json'));
+    const text = zip.readFile('dist/LICENSE');
+    assert.ok(text, 'dist/LICENSE is missing');
+    assert.ok(text.equals(fs.readFileSync(path.join(ROOT, 'LICENSE'))), 'dist/LICENSE differs from LICENSE');
+    const inDist = zip.getEntries().filter((entry) => entry.entryName.startsWith('dist/'));
+    assert.equal(packed.dist.fileCount, inDist.length);
+
+    // The license of the text above, and this repository.
+    assert.equal(packed.license, 'MPL-2.0');
+    assert.equal(packed.repository, 'https://github.com/VibeForge-Systems/mcp-od-plugins');
+    assert.match(packed.copyright ?? '', /^\S(.{0,118}\S)?$/);
+    assert.doesNotMatch(packed.copyright, /copyright|©|\(c\)|\b\d{4}\b/i, 'copyright is only a name');
+
+    const { maintainers } = packed;
+    assert.ok(Array.isArray(maintainers) && maintainers.length >= 1 && maintainers.length <= 20, 'maintainers');
+    for (const { name: maintainer, url, ...rest } of maintainers) {
+      assert.match(maintainer ?? '', /^\S(.{0,98}\S)?$/);
+      if (url !== undefined) assert.match(url, /^https:\/\/\S{1,192}$/);
+      assert.deepEqual(rest, {}, 'a maintainer has a name and a url, and nothing else');
+      // A published version never changes, so an address in it could not be taken back.
+      assert.doesNotMatch(`${maintainer} ${url}`, /[^\s@/]@[^\s@/]/, 'a maintainer has no email address');
+    }
+  });
+
   test(`${name}: the archive loads on its own`, () => {
     // Outside this folder, so that a package missing from the archive is not found here.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'od-plugin-'));
