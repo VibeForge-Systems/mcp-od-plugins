@@ -43,10 +43,15 @@ const programs = installFakePrograms({
   nmap: () => print('Nmap scan report for 127.0.0.1\nHost is up.\nNmap done: 1 IP address (1 host up)\n'),
 });
 let zabbix;
+let prometheus;
 
 const tool = (name, args, check) => async (client) => {
   const answer = await client.callTool({ name, arguments: { response_format: 'json', ...args } });
   check(answer.structuredContent, answer);
+};
+const assertGuide = async (client, uri, pattern) => {
+  const { contents } = await client.readResource({ uri });
+  assert.match(contents[0].text, pattern);
 };
 /** One call per plugin that needs nothing outside this machine, and what it must answer. */
 const CALLS = {
@@ -69,6 +74,12 @@ const CALLS = {
   'openapi-bridge': tool('openapi_bridge_list_specs', {}, (data, answer) =>
     assert.ok(!answer.isError, JSON.stringify(answer.content)),
   ),
+  prometheus: async (client) => {
+    const { content, isError } = await client.callTool({ name: 'prometheus_query', arguments: { query: 'up' } });
+    assert.ok(!isError, JSON.stringify(content));
+    assert.equal(JSON.parse(content[0].text).result[0].value, 1);
+    await assertGuide(client, 'prometheus://guides/promql-patterns', /^# PromQL patterns/);
+  },
   prompts: async (client) => {
     const { messages } = await client.getPrompt({ name: 'capacity_planning', arguments: { timeframe: '9 months' } });
     assert.match(messages[0].content.text, /9 months/);
@@ -84,6 +95,14 @@ const CALLS = {
       arguments: { host: '127.0.0.1', response_format: 'json' },
     });
     assert.match(structuredContent.sessionId, /^[\w-]{36}$/);
+  },
+  'subnet-calculator': async (client) => {
+    const { structuredContent } = await client.callTool({
+      name: 'subnet_split',
+      arguments: { cidr: '10.1.2.3/0', new_prefix: 1 },
+    });
+    assert.deepEqual(structuredContent, { subnets: ['0.0.0.0/1', '128.0.0.0/1'] });
+    await assertGuide(client, 'subnet-calculator://guides/cidr-cheatsheet', /^# CIDR cheat sheet/);
   },
   zabbix: (client) =>
     tool(
@@ -112,6 +131,12 @@ before(async () => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ jsonrpc: '2.0', id, result: method === 'user.login' ? 'session' : [] }));
   });
+  prometheus = await startHttp((res) => {
+    const result = [{ metric: { __name__: 'up' }, value: [1_700_000_000, '1'] }];
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ status: 'success', data: { resultType: 'vector', result } }));
+  });
+  process.env.PROMETHEUS_URL = prometheus.url;
   process.chdir(SERVER);
   const theirs = createRequire(path.join(SERVER, 'package.json'));
   const { McpServer } = theirs('@modelcontextprotocol/sdk/server/mcp.js');
@@ -140,6 +165,7 @@ after(async () => {
   listener.close();
   programs.restore();
   await zabbix?.close();
+  await prometheus?.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

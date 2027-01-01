@@ -86,7 +86,9 @@ async function captureTypedPlugin(name) {
   await createPlugin({
     registerTool: into(captured.tools),
     registerPrompt: into(captured.prompts),
-    registerResource: into(captured.resources),
+    registerResource: (entry, uri, config, handler) => {
+      captured.resources.push({ ...config, name: entry, uri, handler });
+    },
   });
   return { ...captured, findTool: (tool) => captured.tools.find((entry) => entry.name === tool) };
 }
